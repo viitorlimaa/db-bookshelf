@@ -20,7 +20,7 @@ NestJS | TypeScript | Prisma | PostgreSQL | Jest | Render
 
 ## Modelo de dados
 
-`Book` contém título, autor, ano, páginas, progresso, avaliação, status, capa e gêneros. `Genre` contém ID e nome único.
+`Book` contém título, autor, ano, páginas, progresso, avaliação, status, capa, sinopse (`synopsis`), ISBN (`isbn`), notas (`notes`) e gêneros. `Genre` contém ID e nome único.
 `Book` e `Genre` têm relação muitos para muitos. `ReadingStatus` aceita `QUERO_LER`, `LENDO`, `LIDO`, `PAUSADO` e `ABANDONADO`.
 IDs são inteiros; a API usa DTOs com validação de tipos e campos obrigatórios. O schema completo está em [`prisma/schema.prisma`](prisma/schema.prisma).
 
@@ -30,14 +30,14 @@ Pré-requisitos: Node.js 20+, npm e Docker.
 
 ```bash
 docker compose up -d
-cp .env-example .env
+cp .env.example .env
 npm ci
 npx prisma migrate dev
 npm run prisma:seed
 npm run start:dev
 ```
 
-No PowerShell: `Copy-Item .env-example .env`.
+No PowerShell: `Copy-Item .env.example .env`.
 A API fica em `http://localhost:3001` e o Swagger em `http://localhost:3001/api`.
 
 ## Variáveis de ambiente
@@ -69,10 +69,14 @@ npm run build
 
 ## Deploy
 
-Configure um PostgreSQL gerenciado e `DATABASE_URL` e `DIRECT_DATABASE_URL` no Render.
-Build: `npm ci && npx prisma migrate deploy && npm run build`.
-Start: `npm run start:prod`.
-O health check usa `GET /health`; o workflow keep-alive pode consultar a URL configurada em `RENDER_SERVICE_URL` a cada 10 minutos.
+1. Crie um PostgreSQL gerenciado no Render.
+2. No serviço da API, configure `DATABASE_URL` e `DIRECT_DATABASE_URL` com as URLs fornecidas pelo banco.
+3. Defina o Build Command como `npm ci && npx prisma migrate deploy && npm run prisma:seed && npm run build`.
+4. Defina o Start Command como `npm run start:prod`.
+5. Configure o health check como `/health`.
+
+O seed é idempotente. Em um banco vazio, cria os gêneros base e os livros de exemplo. Os gêneros são necessários para o formulário do frontend cadastrar livros; sem eles, não há opções para associar ao novo livro.
+O workflow keep-alive pode consultar a URL configurada em `RENDER_SERVICE_URL` a cada 10 minutos.
 
 ## Decisões técnicas
 
@@ -83,4 +87,4 @@ O health check usa `GET /health`; o workflow keep-alive pode consultar a URL con
 
 ## Licença
 
-O `package.json` declara `UNLICENSED`; não há licença pública definida.
+Este projeto está disponível sob a licença MIT. Consulte [`LICENSE`](LICENSE).
