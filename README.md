@@ -10,11 +10,11 @@ NestJS | TypeScript | Prisma | PostgreSQL | Jest | Render
 
 | Método | Rota | Descrição | Status |
 | --- | --- | --- | --- |
-| `POST` | `/books` | Cria um livro e associa gêneros opcionais. | `201` |
+| `POST` | `/books` | Cria um livro e associa gêneros opcionais; exige `x-api-key`. | `201` |
 | `GET` | `/books` | Lista os livros e seus gêneros. | `200` |
 | `GET` | `/books/:id` | Busca um livro pelo ID inteiro. | `200`, `404` |
-| `PATCH` | `/books/:id` | Atualiza os campos informados. | `200`, `404` |
-| `DELETE` | `/books/:id` | Remove um livro. | `204`, `404` |
+| `PATCH` | `/books/:id` | Atualiza os campos informados; exige `x-api-key`. | `200`, `404` |
+| `DELETE` | `/books/:id` | Remove um livro; exige `x-api-key`. | `204`, `404` |
 | `GET` | `/genres` | Lista os gêneros cadastrados. | `200` |
 | `GET` | `/health` | Retorna estado da API sem consultar o banco. | `200` |
 
@@ -39,6 +39,7 @@ npm run start:dev
 
 No PowerShell: `Copy-Item .env.example .env`.
 A API fica em `http://localhost:3001` e o Swagger em `http://localhost:3001/api`.
+Leituras são públicas; `POST`, `PATCH` e `DELETE` exigem a mesma chave aleatória em `ADMIN_API_KEY` no backend e no frontend.
 
 ## Variáveis de ambiente
 
@@ -46,6 +47,7 @@ A API fica em `http://localhost:3001` e o Swagger em `http://localhost:3001/api`
 | --- | --- | --- |
 | `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/bookshelf` | Conexão usada pela aplicação e pelo Prisma. |
 | `DIRECT_DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/bookshelf` | Conexão direta usada em migrações. |
+| `ADMIN_API_KEY` | — | Chave aleatória compartilhada com o frontend para autorizar escritas. |
 | `PORT` | `3001` | Porta HTTP; o Render define automaticamente. |
 
 Exemplo local:
@@ -70,12 +72,13 @@ npm run build
 ## Deploy
 
 1. Crie um PostgreSQL gerenciado no Render.
-2. No serviço da API, configure `DATABASE_URL` e `DIRECT_DATABASE_URL` com as URLs fornecidas pelo banco.
+2. No serviço da API, configure `DATABASE_URL` e `DIRECT_DATABASE_URL` com as URLs fornecidas pelo banco, além de `ADMIN_API_KEY` com um segredo aleatório compartilhado com o frontend.
 3. Defina o Build Command como `npm ci && npx prisma migrate deploy && npm run prisma:seed && npm run build`.
 4. Defina o Start Command como `npm run start:prod`.
 5. Configure o health check como `/health`.
 
 O seed é idempotente. Em um banco vazio, cria os gêneros base e os livros de exemplo. Os gêneros são necessários para o formulário do frontend cadastrar livros; sem eles, não há opções para associar ao novo livro.
+O limite geral da API é de 100 requisições por minuto; escritas têm limite de 10 por minuto.
 O workflow keep-alive pode consultar a URL configurada em `RENDER_SERVICE_URL` a cada 10 minutos.
 
 ## Decisões técnicas

@@ -9,14 +9,18 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBody,
   ApiOperation,
   ApiParam,
   ApiResponse,
+  ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { ApiKeyGuard } from './api-key.guard';
 import { BooksService } from './books.service';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
@@ -27,6 +31,9 @@ export class BooksController {
   constructor(private readonly booksService: BooksService) {}
 
   @Post()
+  @UseGuards(ApiKeyGuard)
+  @ApiSecurity('apiKey')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Cria um novo livro',
     description:
@@ -43,6 +50,10 @@ export class BooksController {
   @ApiResponse({
     status: 400,
     description: 'Requisição inválida. Verifique os dados enviados.',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Chave de API ausente ou inválida.',
   })
   create(@Body() createBookDto: CreateBookDto) {
     return this.booksService.createBook(createBookDto);
@@ -76,6 +87,9 @@ export class BooksController {
   }
 
   @Patch(':id')
+  @UseGuards(ApiKeyGuard)
+  @ApiSecurity('apiKey')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Atualiza um livro existente' })
   @ApiParam({
     name: 'id',
@@ -96,6 +110,10 @@ export class BooksController {
     status: 404,
     description: 'O livro com o ID informado não foi encontrado.',
   })
+  @ApiResponse({
+    status: 401,
+    description: 'Chave de API ausente ou inválida.',
+  })
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateBookDto: UpdateBookDto,
@@ -104,6 +122,9 @@ export class BooksController {
   }
 
   @Delete(':id')
+  @UseGuards(ApiKeyGuard)
+  @ApiSecurity('apiKey')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(HttpStatus.NO_CONTENT) // Define o status de sucesso como 204
   @ApiOperation({ summary: 'Remove um livro da coleção' })
   @ApiParam({
@@ -119,6 +140,10 @@ export class BooksController {
   @ApiResponse({
     status: 404,
     description: 'O livro com o ID informado não foi encontrado.',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Chave de API ausente ou inválida.',
   })
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.booksService.deleteBook(id);

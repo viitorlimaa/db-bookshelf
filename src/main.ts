@@ -19,6 +19,7 @@ async function bootstrap() {
       'API para gerenciamento de uma biblioteca pessoal de livros.',
     )
     .setVersion('1.0')
+    .addApiKey({ type: 'apiKey', in: 'header', name: 'x-api-key' }, 'apiKey')
     .addTag('books', 'Operações relacionadas a livros')
     .addTag('genres', 'Operações relacionadas a gêneros')
     .build();

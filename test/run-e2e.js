@@ -9,6 +9,7 @@ const directDatabaseUrl =
   process.env.DIRECT_DATABASE_URL || databaseUrl;
 const env = { ...process.env, DATABASE_URL: databaseUrl };
 env.DIRECT_DATABASE_URL = directDatabaseUrl;
+env.ADMIN_API_KEY = 'e2e-test-admin-api-key';
 
 function run(script, args) {
   const result = spawnSync(process.execPath, [script, ...args], {
