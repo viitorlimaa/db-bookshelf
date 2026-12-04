@@ -4,6 +4,9 @@ import request from 'supertest';
 import { AppModule } from './../src/app.module';
 import { configureApp } from './../src/configure-app';
 
+
+const ADMIN_API_KEY = 'e2e-test-admin-api-key';
+
 describe('API (e2e)', () => {
   let app: INestApplication;
 
@@ -30,9 +33,43 @@ describe('API (e2e)', () => {
       });
   });
 
+  it('requires an API key to create a book', async () => {
+    await request(app.getHttpServer())
+      .post('/books')
+      .send({ title: 'Unauthorized book', author: 'E2E author' })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/books')
+      .set('x-api-key', 'wrong-key')
+      .send({ title: 'Unauthorized book', author: 'E2E author' })
+      .expect(401);
+
+    await request(app.getHttpServer()).patch('/books/1').expect(401);
+    await request(app.getHttpServer()).delete('/books/1').expect(401);
+  });
+
+  it('fails closed when ADMIN_API_KEY is not configured', async () => {
+    const configuredKey = process.env.ADMIN_API_KEY;
+    delete process.env.ADMIN_API_KEY;
+
+    try {
+      await request(app.getHttpServer())
+        .post('/books')
+        .set('x-api-key', ADMIN_API_KEY)
+        .send({ title: 'Unauthorized book', author: 'E2E author' })
+        .expect(401);
+    } finally {
+      if (configuredKey !== undefined) {
+        process.env.ADMIN_API_KEY = configuredKey;
+      }
+    }
+  });
+
   it('POST /books creates a book with title and author', async () => {
     await request(app.getHttpServer())
       .post('/books')
+      .set('x-api-key', ADMIN_API_KEY)
       .send({ title: 'E2E book', author: 'E2E author' })
       .expect(201)
       .expect(({ body }) => {
@@ -44,6 +81,7 @@ describe('API (e2e)', () => {
   it('POST /books without a title returns 400', async () => {
     await request(app.getHttpServer())
       .post('/books')
+      .set('x-api-key', ADMIN_API_KEY)
       .send({ author: 'E2E author' })
       .expect(400);
   });
@@ -51,6 +89,7 @@ describe('API (e2e)', () => {
   it('GET /books includes a newly created book', async () => {
     const created = await request(app.getHttpServer())
       .post('/books')
+      .set('x-api-key', ADMIN_API_KEY)
       .send({ title: 'Listed book', author: 'List author' })
       .expect(201);
 
@@ -68,6 +107,7 @@ describe('API (e2e)', () => {
   it('GET /books/:id returns an existing book and 404 for a missing one', async () => {
     const created = await request(app.getHttpServer())
       .post('/books')
+      .set('x-api-key', ADMIN_API_KEY)
       .send({ title: 'Detail book', author: 'Detail author' })
       .expect(201);
 
@@ -84,11 +124,13 @@ describe('API (e2e)', () => {
   it('PATCH /books/:id updates isbn and notes', async () => {
     const created = await request(app.getHttpServer())
       .post('/books')
+      .set('x-api-key', ADMIN_API_KEY)
       .send({ title: 'Updated book', author: 'Update author' })
       .expect(201);
 
     await request(app.getHttpServer())
       .patch(`/books/${created.body.id}`)
+      .set('x-api-key', ADMIN_API_KEY)
       .send({ isbn: '9780000000001', notes: 'E2E notes' })
       .expect(200)
       .expect(({ body }) => {
@@ -100,11 +142,13 @@ describe('API (e2e)', () => {
   it('DELETE /books/:id returns 204 and the book is then unavailable', async () => {
     const created = await request(app.getHttpServer())
       .post('/books')
+      .set('x-api-key', ADMIN_API_KEY)
       .send({ title: 'Deleted book', author: 'Delete author' })
       .expect(201);
 
     await request(app.getHttpServer())
       .delete(`/books/${created.body.id}`)
+      .set('x-api-key', ADMIN_API_KEY)
       .expect(204);
 
     await request(app.getHttpServer())
